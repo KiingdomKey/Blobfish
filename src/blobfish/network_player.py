@@ -83,8 +83,8 @@ def make_network_player(net, sample=False, max_mcts_sims=0):
         legal = sf.legal_moves(benchmark.GAME, benchmark.START, moves_so_far)
         if best_action not in legal:
             fen = sf.get_fen(benchmark.GAME, benchmark.START, moves_so_far)
-            print(f"network picked {move} which isnt legal in {fen}, legal moves are {legal}. Picking random move to avoid crash")
-            best_action = legal[0]
+            print(f"network picked {best_action} which isnt legal in {fen}, legal moves are {legal}. Picking random move to avoid crash")
+            best_action = (rng or random).choice(legal)
 
         return best_action
 
