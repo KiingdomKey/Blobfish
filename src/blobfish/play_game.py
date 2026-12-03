@@ -7,7 +7,7 @@ from network_player import make_network_player, load_network
 if __name__ == "__main__":
     arg_parser = argparse.ArgumentParser()
     arg_parser.add_argument("--checkpoint", type=str)
-    arg_parser.add_argument("--play-white", action="store_false")
+    arg_parser.add_argument("--play-black", action="store_true")
     arg_parser.add_argument("--mcts-sims", default=800, type=int)
     args = arg_parser.parse_args()
 
@@ -21,7 +21,7 @@ if __name__ == "__main__":
 
     moves_so_far = []
 
-    player_to_move = args.play_white
+    player_to_move = not args.play_black
 
     while node.is_terminal() is None:
         print('=' * 20)
@@ -40,6 +40,8 @@ if __name__ == "__main__":
                 elif move == "back":
                     if node.parent is not None and node.parent.parent is not None:
                         node = node.parent.parent
+                        moves_so_far.pop()
+                        moves_so_far.pop()
                     break
                 # Illegal move entered, so show legal moves
                 else:
@@ -60,7 +62,7 @@ if __name__ == "__main__":
         node = node.get_child(move)
 
         player_to_move = not player_to_move
-        
+
     result = node.is_terminal()
 
     print('=' * 20)
