@@ -1,0 +1,24 @@
+# Exact versions the results in the report were made with.
+# Python 3.14, free-threaded build (3.14t) so training and benchmarks can use every core with PYTHON_GIL=0.
+#     uv venv --python 3.14t .venv && source .venv/bin/activate
+#     uv pip install -r requirements.txt -e .
+#
+# pyffish: this is the PyPI version. Emily's patched build (0.0.90.post1) gives the same answers about
+# 600x faster per call, see "Faster pyffish" in the README.
+
+# neural network and training
+torch==2.15.0
+lightning==2.6.6
+torchrl==0.12.0
+tensordict==0.12.4
+
+# chess rules and the minichess engine
+pyffish==0.0.90
+chess==1.11.2
+numba==0.68.1
+numpy==2.5.4
+
+# progress bars, graphs, game GIFs
+tqdm==4.70.1
+matplotlib==3.11.2
+pillow==13.0.0
