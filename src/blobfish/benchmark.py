@@ -32,6 +32,7 @@ warnings.filterwarnings("ignore", message="overflow encountered")
 GAME = "gardner"
 START = sf.start_fen(GAME)
 MAX_MOVES = 200  # a game that hits this many moves counts as a draw
+OPENING_PLIES = 4  # random moves played before each pair of games, so deterministic players don't repeat one game
 
 
 # PLAYERS
@@ -262,14 +263,34 @@ def game_over(moves_so_far):
     return None
 
 
-def play_game(white, black, rng):
-    """Plays one game. Returns (result for white, reason, number of moves)."""
-    moves_so_far = []
+def random_opening(rng, plies=OPENING_PLIES):
+    """
+    A few random legal moves to start a game from. Full-strength Stockfish and the
+    network player are deterministic, so without this every game with the same colors
+    is the exact same game. Throws out openings that already end the game.
+    """
+    while True:
+        moves = []
+        for _ in range(plies):
+            legal = sf.legal_moves(GAME, START, moves)
+            if not legal:
+                break
+            moves.append(rng.choice(legal))
+        if game_over(moves) is None:
+            return moves
+
+
+def play_game(white, black, rng, opening=()):
+    """
+    Plays one game, starting after the moves in opening.
+    Returns (result for white, reason, number of moves, the full move list).
+    """
+    moves_so_far = list(opening)
     while True:
         over = game_over(moves_so_far)
         if over is not None:
             result, reason = over
-            return result, reason, len(moves_so_far)
+            return result, reason, len(moves_so_far), tuple(moves_so_far)
 
         player = white if len(moves_so_far) % 2 == 0 else black
         moves_so_far.append(player(moves_so_far, rng))
@@ -279,22 +300,27 @@ def play_game(white, black, rng):
 
 def play_match(name_a, name_b, num_games, seed=0):
     """
-    Plays num_games between A and B, swapping colors every game so neither
-    side gets the white advantage. Returns a dict of results from A's point of view.
+    Plays num_games between A and B in pairs: both games of a pair start from the same
+    random opening, with A playing white in one and black in the other, so neither side
+    gets the white advantage or the luckier openings. Returns a dict of results from A's point of view.
     """
     a, b = PLAYERS[name_a], PLAYERS[name_b]
     rng = random.Random(seed)
     wins = draws = losses = 0
     reasons = Counter()
     total_moves = 0
+    games_seen = set()  # every distinct move list, to show the games aren't repeats
+    opening = []
 
     for game in range(num_games):
         a_is_white = game % 2 == 0
         if a_is_white:
-            result, reason, n = play_game(a, b, rng)
+            opening = random_opening(rng)  # new opening for each pair
+            result, reason, n, moves = play_game(a, b, rng, opening)
         else:
-            result, reason, n = play_game(b, a, rng)
+            result, reason, n, moves = play_game(b, a, rng, opening)
             result = -result  # flip so it's from A's point of view
+        games_seen.add(moves)
 
         wins += result == 1
         draws += result == 0
@@ -312,6 +338,7 @@ def play_match(name_a, name_b, num_games, seed=0):
         "score": round((wins + 0.5 * draws) / num_games, 3),  # 1.0 = won everything, 0.5 = even
         "avg_moves": round(total_moves / num_games, 1),
         "endings": dict(reasons),
+        "unique_games": len(games_seen),  # should be close to games, if it's 2 the players are repeating themselves
     }
 
 
@@ -353,7 +380,7 @@ if __name__ == "__main__":
         rows.append(r)
         print(f"{a} vs {b}: {r['wins']}W {r['draws']}D {r['losses']}L  "
               f"(score {r['score']}, avg {r['avg_moves']} moves, {time.time() - start:.0f}s)")
-        print(f"   endings: {r['endings']}")
+        print(f"   endings: {r['endings']}, unique games: {r['unique_games']}/{r['games']}")
 
     save_results(rows)
     print("Saved to results/benchmark.csv")

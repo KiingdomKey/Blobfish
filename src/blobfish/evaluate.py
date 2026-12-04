@@ -100,7 +100,7 @@ def evaluate_one(name, net, opponents, games, sample, max_mcts_sims):
         r = benchmark.play_match(name, opponent, games)
         rows.append(r)
         print(f"   vs {opponent}: {r['wins']}W {r['draws']}D {r['losses']}L  "
-              f"(score {r['score']}, {time.time() - start:.0f}s)")
+              f"(score {r['score']}, {r['unique_games']}/{r['games']} unique games, {time.time() - start:.0f}s)")
     del benchmark.PLAYERS[name]
     return rows
 

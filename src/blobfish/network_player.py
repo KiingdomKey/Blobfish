@@ -141,7 +141,7 @@ if __name__ == "__main__":
         rows.append(r)
         print(f"{a} vs {b}: {r['wins']}W {r['draws']}D {r['losses']}L  "
               f"(score {r['score']}, avg {r['avg_moves']} moves, {time.time() - start:.0f}s)")
-        print(f"   endings: {r['endings']}")
+        print(f"   endings: {r['endings']}, unique games: {r['unique_games']}/{r['games']}")
 
     if args.save:
         benchmark.save_results(rows)
