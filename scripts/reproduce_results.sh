@@ -6,11 +6,11 @@
 #     bash scripts/reproduce_results.sh baseline    # untrained vs trained network, same search (about an hour)
 #     bash scripts/reproduce_results.sh ladder      # trained network vs minimax2 and the Stockfish levels (about an hour)
 #     bash scripts/reproduce_results.sh curves      # learning curves over every checkpoint (several hours)
-#     bash scripts/reproduce_results.sh train       # trains a network from scratch (days on a laptop)
+#     bash scripts/reproduce_results.sh train       # trains a network from scratch, 1,450 rounds (days on a laptop)
 #     bash scripts/reproduce_results.sh all         # everything except train
 #
 # Settings, change them with environment variables:
-#     CHECKPOINT       the trained network the baseline and ladder runs use
+#     CHECKPOINT       the trained network the baseline and ladder runs use (default: weights/best.ckpt)
 #     CHECKPOINT_DIR   folder of checkpoints for the learning curves
 #     FAIRY_STOCKFISH  path to the Fairy-Stockfish engine program (needed for every Stockfish opponent)
 #     PYTHON           which python to run (default: python)
@@ -20,7 +20,7 @@
 
 set -euo pipefail
 
-CHECKPOINT="${CHECKPOINT:-checkpoints/6_64_470.ckpt}"
+CHECKPOINT="${CHECKPOINT:-weights/best.ckpt}"   # the final network (round 1,450), included in the repo
 CHECKPOINT_DIR="${CHECKPOINT_DIR:-checkpoints}"
 PYTHON="${PYTHON:-python}"
 GAMES="${GAMES:-100}"
@@ -102,11 +102,19 @@ curves() {
 }
 
 train() {
-    # TODO(team): fill in the exact settings of the run behind the report's checkpoints
-    # (these are train.py's defaults plus random starts, check them against what Allison actually ran)
-    run train                "$PYTHON" train.py --arch resnet --channels 64 --blocks 6 \
-                                       --num-runs 1000 --games-per-run 16 --mcts-sims "$SIMS" \
-                                       --buffer-size 32768 --random-start-plies 8 --seed 0
+    # the two-stage run behind the report's checkpoints (6 blocks x 64 channels, 24 games per round,
+    # replay buffer of 32,768 positions, everything else train.py's defaults):
+    #   stage 1: 500 rounds from scratch, no random starts (round 470 is the checkpoint in the tables)
+    #   stage 2: 950 more rounds from the round-500 checkpoint, half the games starting after 0-6 random moves
+    # stage 2 saves to its own folder because its round numbers start over from 0
+    run train_stage1         "$PYTHON" train.py --arch resnet --channels 64 --blocks 6 \
+                                       --num-runs 500 --games-per-run 24 --mcts-sims "$SIMS" --buffer-size 32768 \
+                                       --checkpoint-save-dir checkpoints/stage1
+    run train_stage2         "$PYTHON" train.py --arch resnet --channels 64 --blocks 6 \
+                                       --checkpoint checkpoints/stage1/6_64_500.ckpt \
+                                       --num-runs 950 --games-per-run 24 --mcts-sims "$SIMS" --buffer-size 32768 \
+                                       --random-start-plies 6 --random-start-fraction 0.5 \
+                                       --checkpoint-save-dir checkpoints/stage2
 }
 
 case "${1:-}" in
